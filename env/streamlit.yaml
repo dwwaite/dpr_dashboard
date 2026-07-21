@@ -1,0 +1,9 @@
+name: env_streamlit
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - streamlit=1.59.2
+  - polars=1.41.2
+  - python=3.14.6
+  - plotly=6.9.0
