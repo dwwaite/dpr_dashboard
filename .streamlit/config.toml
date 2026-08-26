@@ -3,5 +3,8 @@ fileWatcherType = "none"
 port = 8501
 maxUploadSize = 200
 
+[client]
+showSidebarNavigation = false
+
 [browser]
 gatherUsageStats = false
