@@ -1,11 +1,14 @@
 import time
 from pathlib import Path
 
+import polars as pl
 import streamlit as st
 
 from lib.elements import ElementPair
-from lib.simulator import Simulator
+from lib.simulation import Simulation
 from lib.utilities import DIE_SIZES, DMG_TRAITS, HIT_TRAITS
+from lib.utilities import instantiate_session
+from pages.controls import simulation_creator
 from pages.sidebar import render_sidebar
 
 st.set_page_config(
@@ -13,11 +16,8 @@ st.set_page_config(
     page_icon=':material/app_registration:',
     layout='wide',
 )
-
-if 'elements' not in st.session_state:
-    st.session_state['elements'] = [ElementPair()]
-    st.session_state['simulator'] = Simulator(Path('bin/dpr_simulator'))
-    st.session_state['collected_data'] = None
+instantiate_session(st.session_state)
+render_sidebar()
 
 def add_element(hit_details: Dict[str, Any], dmg_details: Dict[str, Any]):
     st.session_state.elements[-1].load_hit_element(**hit_details)
@@ -42,7 +42,7 @@ def render_roll_element(
         label_value = element.label
         key_value = element.key
         default_n = element.number
-        default_s = element.size
+        default_s = die_sizes.index(element.size)
         default_m = element.modifier
         default_t = element.traits
         is_active = False
@@ -50,7 +50,7 @@ def render_roll_element(
         label_value = ''
         key_value = i_position
         default_n = 1
-        default_s = 20
+        default_s = 0
         default_m = 0
         default_t = []
         is_active = True
@@ -71,7 +71,7 @@ def render_roll_element(
             'die size',
             die_sizes,
             format_func=lambda x: f"d{x}",
-            #default=default_s,
+            index=default_s,
             label_visibility='hidden',
             key=f"s{key_prefix}_{key_value}",
             disabled=not is_active,
@@ -164,7 +164,6 @@ st.html(
     '''
 )
 
-render_sidebar()
 st.markdown('# Run the simulator')
 
 for i, element_pair in enumerate(st.session_state.elements):
@@ -173,10 +172,15 @@ for i, element_pair in enumerate(st.session_state.elements):
 # Create a shorter variable for the persistent session Simulator object
 simulator = st.session_state.simulator
 
-if st.button('Execute simulator!'):
+txt_label, txt_description, btn_execute = simulation_creator(
+    label_default=f"Simulation {len(st.session_state.simulations)+1}"
+)
+
+if btn_execute:
     simulator.run(st.session_state.elements)
     st.rerun()
 
+# TODO: Replace this with a form that doesn't keep re-rendering the page
 if simulator.is_running():
     with st.spinner("Program is running..."):
         time.sleep(1)
@@ -184,9 +188,10 @@ if simulator.is_running():
 
 elif simulator.return_code() is not None:
     with st.spinner("Collecting results..."):
-        st.session_state.collected_data = simulator.return_result()
+        st.session_state.simulations.append(Simulation(
+            label=txt_label,
+            description=txt_description,
+            data=simulator.return_result(),
+        ))
 
     st.success('Completed simulation!')
-
-#if st.session_state.collected_data is not None:
-#    st.table(st.session_state.collected_data.head(10))
