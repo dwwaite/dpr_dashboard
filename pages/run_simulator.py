@@ -6,8 +6,7 @@ import streamlit as st
 
 from lib.elements import ElementPair
 from lib.simulation import Simulation
-from lib.utilities import DIE_SIZES, DMG_TRAITS, HIT_TRAITS
-from lib.utilities import instantiate_session
+from lib.utilities import DIE_SIZES, DMG_TRAITS, HIT_TRAITS, validate_session_state
 from pages.controls import simulation_creator
 from pages.sidebar import render_sidebar
 
@@ -16,7 +15,8 @@ st.set_page_config(
     page_icon=':material/app_registration:',
     layout='wide',
 )
-instantiate_session(st.session_state)
+
+validate_session_state(['elements', 'simulator', 'simulations'])
 render_sidebar()
 
 def add_element(hit_details: Dict[str, Any], dmg_details: Dict[str, Any]):

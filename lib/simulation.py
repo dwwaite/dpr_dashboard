@@ -10,6 +10,18 @@ class Simulation:
     description: str
     data: pl.DataFrame = field(default_factory=pl.DataFrame)
 
+    def __eq__(self, other) -> bool:
+
+        if not isinstance(other, Simulation):
+            return NotImplemented
+
+        else:
+            return (
+                self.label == other.label and
+                self.description == other.description and
+                self.data.equals(other.data)
+            )
+
     def ac_range(self) -> list[int]:
         return (
             self
@@ -94,3 +106,50 @@ class Simulation:
         column_count = Counter([col for col in chain(*column_stack)])
 
         return [k for k, v in column_count.items() if v == len(simulations)]
+
+    @staticmethod
+    def combine_simulations(
+        simulations: list[Simulation],
+        new_label: str,
+        new_description: str,
+        apply_labels: bool=True,
+        restrict_columns: list[str]=None,
+        max_iterations: int=None,
+    ) -> Simulation:
+
+        # Filter iterations
+        if max_iterations:
+            data_vector = [s.data.sample(max_iterations) for s in simulations]
+        else:
+            data_vector = [s.data for s in simulations]
+
+        lf = (
+            pl
+            .concat(data_vector, how='diagonal_relaxed')
+            .lazy()
+        )
+
+        # Add or bypass labels
+        if apply_labels:
+            lf = (
+                lf
+                .with_columns(
+                    Label=pl.Series(
+                        'Label',
+                        [
+                            s.label
+                            for s in simulations
+                            for _ in range(max_iterations)
+                        ]
+                    )
+                )
+            )
+
+        if restrict_columns:
+            lf = lf.select(restrict_columns)
+
+        return Simulation(
+            label=new_label,
+            description=new_description,
+            data=lf.collect()
+        )
